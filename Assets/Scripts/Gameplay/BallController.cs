@@ -1,0 +1,206 @@
+using UnityEngine;
+
+namespace ArenaGameplay
+{
+    /// <summary>
+    /// Controls continuous XZ-plane Rigidbody movement and speed preservation for an arena ball.
+    /// Supports multiple independent balls in the same scene.
+    /// </summary>
+    [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
+    public class BallController : MonoBehaviour
+    {
+        public enum MovementPlane
+        {
+            XZ,
+            XY
+        }
+
+        [Header("Movement Plane")]
+        [SerializeField] private MovementPlane movementPlane = MovementPlane.XZ;
+
+        [Header("Speed Settings")]
+        [SerializeField, Min(0.1f)] private float initialSpeed = 7.5f;
+        [SerializeField, Min(0.1f)] private float minSpeed = 5.0f;
+        [SerializeField, Min(0.1f)] private float maxSpeed = 16.0f;
+        [SerializeField] private bool progressiveSpeed = true;
+        [SerializeField, Min(0f)] private float speedIncreasePerSecond = 0.25f;
+
+        [Header("Initial Direction")]
+        [SerializeField] private Vector2 initialDirection = new Vector2(0.85f, 0.52f);
+        [SerializeField] private bool randomizeDirection = false;
+
+        [Header("Speed Recovery")]
+        [SerializeField, Min(0.01f)] private float minValidVelocity = 0.15f;
+        [SerializeField, Min(0.05f)] private float stuckNudgeStrength = 0.35f;
+
+        private Rigidbody _rb;
+        private float _targetSpeed;
+        private Vector3 _lastValidDirection = Vector3.forward;
+        private Vector3 _spawnPosition;
+
+        public MovementPlane CurrentMovementPlane => movementPlane;
+        public float TargetSpeed => _targetSpeed;
+        public float CurrentSpeed => _rb != null ? GetPlanarVector(_rb.linearVelocity).magnitude : 0f;
+
+        private Vector3 GetPlanarVector(Vector3 v)
+        {
+            return movementPlane == MovementPlane.XY ? new Vector3(v.x, v.y, 0f) : new Vector3(v.x, 0f, v.z);
+        }
+
+        private Vector3 CreatePlanarDirection(float u, float v)
+        {
+            return movementPlane == MovementPlane.XY ? new Vector3(u, v, 0f) : new Vector3(u, 0f, v);
+        }
+
+        private void Awake()
+        {
+            _rb = GetComponent<Rigidbody>();
+            _spawnPosition = transform.position;
+            ConfigureRigidbody();
+            _targetSpeed = Mathf.Clamp(initialSpeed, minSpeed, maxSpeed);
+        }
+
+        private void Start()
+        {
+            // Delay launch by 2 frames so all Start() methods across HUD and managers complete first.
+            StartCoroutine(DelayedLaunch());
+        }
+
+        private System.Collections.IEnumerator DelayedLaunch()
+        {
+            yield return null; // wait 1 frame
+            yield return null; // wait 2 frames
+            Launch();
+        }
+
+        public void ConfigureRigidbody()
+        {
+            if (_rb == null) _rb = GetComponent<Rigidbody>();
+            _rb.useGravity = false;
+            _rb.linearDamping = 0f;
+            _rb.angularDamping = 0f;
+            _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            _rb.interpolation = RigidbodyInterpolation.Interpolate;
+            
+            if (movementPlane == MovementPlane.XY)
+            {
+                _rb.constraints = RigidbodyConstraints.FreezePositionZ
+                                | RigidbodyConstraints.FreezeRotationX
+                                | RigidbodyConstraints.FreezeRotationY;
+            }
+            else
+            {
+                _rb.constraints = RigidbodyConstraints.FreezePositionY
+                                | RigidbodyConstraints.FreezeRotationX
+                                | RigidbodyConstraints.FreezeRotationZ;
+            }
+        }
+
+        public void SetTargetSpeed(float newSpeed)
+        {
+            _targetSpeed = Mathf.Clamp(newSpeed, minSpeed, maxSpeed);
+        }
+
+        public void Launch()
+        {
+            Vector3 dir;
+            if (randomizeDirection)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                dir = CreatePlanarDirection(Mathf.Cos(angle), Mathf.Sin(angle));
+            }
+            else
+            {
+                dir = CreatePlanarDirection(initialDirection.x, initialDirection.y);
+                if (dir.sqrMagnitude < 0.0001f)
+                    dir = CreatePlanarDirection(0.85f, 0.52f);
+                dir.Normalize();
+            }
+
+            _lastValidDirection = dir;
+            _rb.linearVelocity = dir * _targetSpeed;
+        }
+
+        public void ResetToSpawn()
+        {
+            transform.position = _spawnPosition;
+            _targetSpeed = Mathf.Clamp(initialSpeed, minSpeed, maxSpeed);
+            if (_rb != null)
+            {
+                _rb.linearVelocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+            }
+        }
+
+        private void FixedUpdate()
+        {
+            if (progressiveSpeed && _targetSpeed < maxSpeed)
+                _targetSpeed = Mathf.Min(maxSpeed, _targetSpeed + speedIncreasePerSecond * Time.fixedDeltaTime);
+
+            Vector3 vel = _rb.linearVelocity;
+            Vector3 planar = GetPlanarVector(vel);
+
+            if (planar.sqrMagnitude < minValidVelocity * minValidVelocity)
+            {
+                planar = RecoverDirection();
+            }
+            else
+            {
+                planar.Normalize();
+                _lastValidDirection = planar;
+            }
+
+            _rb.linearVelocity = planar * _targetSpeed;
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (collision.contactCount > 0)
+            {
+                Vector3 n = collision.GetContact(0).normal;
+                Vector3 planarN = GetPlanarVector(n);
+                if (planarN.sqrMagnitude > 0.0001f)
+                {
+                    planarN.Normalize();
+                    Vector3 reflected = Vector3.Reflect(_lastValidDirection, planarN);
+                    Vector3 planarReflected = GetPlanarVector(reflected);
+                    if (planarReflected.sqrMagnitude > 0.0001f)
+                    {
+                        _lastValidDirection = planarReflected.normalized;
+                        if (_rb != null)
+                            _rb.linearVelocity = _lastValidDirection * _targetSpeed;
+                    }
+                }
+            }
+        }
+
+        private void OnCollisionStay(Collision collision)
+        {
+            Vector3 vel = _rb.linearVelocity;
+            Vector3 planar = GetPlanarVector(vel);
+            if (planar.sqrMagnitude < minValidVelocity * minValidVelocity && collision.contactCount > 0)
+            {
+                Vector3 n = collision.GetContact(0).normal;
+                Vector3 planarN = GetPlanarVector(n);
+                if (planarN.sqrMagnitude > 0.0001f)
+                {
+                    planarN.Normalize();
+                    Vector3 nudged = (_lastValidDirection + planarN * stuckNudgeStrength).normalized;
+                    if (nudged.sqrMagnitude < 0.0001f) nudged = planarN;
+                    _lastValidDirection = nudged;
+                    _rb.linearVelocity = nudged * _targetSpeed;
+                }
+            }
+        }
+
+        private Vector3 RecoverDirection()
+        {
+            if (_lastValidDirection.sqrMagnitude > 0.0001f)
+                return _lastValidDirection.normalized;
+
+            float angle = Random.Range(0f, Mathf.PI * 2f);
+            _lastValidDirection = CreatePlanarDirection(Mathf.Cos(angle), Mathf.Sin(angle));
+            return _lastValidDirection;
+        }
+    }
+}
