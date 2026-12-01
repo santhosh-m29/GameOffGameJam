@@ -17,6 +17,7 @@ namespace ArenaGameplay
         private int prevScore = 0;
         private int prevRotScore = 0;
         private int turnDir = 1;
+        private float _rotationBlend = 1f;
 
         [Header("Perfect Timing")]
         [SerializeField] public float perfectWindowSeconds = 0.5f;
@@ -65,7 +66,8 @@ namespace ArenaGameplay
             BestCombo = Mathf.Max(BestCombo, ComboCount);
             Multiplier = GetMultiplier(ComboCount);
 
-            int points = (basePoints + (wasPerfect ? perfectBonus : 0)) * Multiplier;
+            int powerUpMult = PowerUpManager.Instance != null ? PowerUpManager.Instance.ScoreMultiplier : 1;
+            int points = (basePoints + (wasPerfect ? perfectBonus : 0)) * Multiplier * powerUpMult;
             Score += points;
             if (Score > BestScore)
             {
@@ -128,9 +130,13 @@ namespace ArenaGameplay
                 turnDir *= -1;
             }
 
-            if (prevScore >= 1000)
+            bool rotationStopped = PowerUpManager.Instance != null && PowerUpManager.Instance.IsRotationStopped;
+            float targetBlend = rotationStopped ? 0f : 1f;
+            _rotationBlend = Mathf.MoveTowards(_rotationBlend, targetBlend, Time.deltaTime * (rotationStopped ? 12f : 2.5f));
+
+            if (prevScore >= 1000 && _rotationBlend > 0.001f)
             {
-                Platform.transform.Rotate(0f, -1 * turnDir * (rotationSpeed + (prevScore / 1000)) * Time.deltaTime, 0f);
+                Platform.transform.Rotate(0f, -1 * turnDir * (rotationSpeed + (prevScore / 100)) * _rotationBlend * Time.deltaTime, 0f);
             }
         }
 

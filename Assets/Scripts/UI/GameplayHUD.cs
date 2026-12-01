@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -45,6 +46,7 @@ namespace ArenaGameplay
         private int _lastMult = 1;
         private int _lastCombo = 0;
         private Coroutine _comboFadeRoutine;
+        private readonly List<HeartUIController> _heartControllers = new();
 
         private static readonly Color CyanFlash = new Color(0.25f, 0.96f, 1f, 1f);
         private static readonly Color BreakRed = new Color(1f, 0.30f, 0.18f, 1f);
@@ -69,10 +71,20 @@ namespace ArenaGameplay
                 activeComboGroup.gameObject.SetActive(false);
             }
 
+            _heartControllers.Clear();
+            if (hearts != null)
+            {
+                for (int i = 0; i < hearts.Length; i++)
+                {
+                    if (hearts[i] != null) _heartControllers.Add(hearts[i]);
+                }
+            }
+
             var life = LifeManager.Instance;
             if (life != null)
             {
                 life.LifeLost += HandleLifeLost;
+                life.LivesChanged += HandleLivesChanged;
                 life.GameOver += HandleGameOver;
                 RefreshHearts(life.LivesRemaining);
             }
@@ -94,6 +106,7 @@ namespace ArenaGameplay
             if (LifeManager.Instance != null)
             {
                 LifeManager.Instance.LifeLost -= HandleLifeLost;
+                LifeManager.Instance.LivesChanged -= HandleLivesChanged;
                 LifeManager.Instance.GameOver -= HandleGameOver;
             }
         }
@@ -214,16 +227,27 @@ namespace ArenaGameplay
 
         private void HandleLifeLost(int remaining)
         {
-            if (hearts == null) return;
-            for (int i = 0; i < hearts.Length; i++)
+            for (int i = 0; i < _heartControllers.Count; i++)
             {
-                if (hearts[i] == null) continue;
+                if (_heartControllers[i] == null) continue;
                 bool shouldBeFull = i < remaining;
                 bool wasFull = i < remaining + 1;
                 if (!shouldBeFull && wasFull)
-                    hearts[i].SetFull(false);
+                    _heartControllers[i].SetFull(false);
                 else
-                    hearts[i].SetFull(shouldBeFull, instant: true);
+                    _heartControllers[i].SetFull(shouldBeFull, instant: true);
+            }
+        }
+
+        private void HandleLivesChanged(int remaining)
+        {
+            EnsureHeartCount(remaining);
+            for (int i = 0; i < _heartControllers.Count; i++)
+            {
+                if (_heartControllers[i] == null) continue;
+                bool shouldBeFull = i < remaining;
+                if (shouldBeFull)
+                    _heartControllers[i].SetFull(true, instant: false);
             }
         }
 
@@ -239,9 +263,34 @@ namespace ArenaGameplay
 
         private void RefreshHearts(int remaining)
         {
-            if (hearts == null) return;
-            for (int i = 0; i < hearts.Length; i++)
-                if (hearts[i] != null) hearts[i].SetFull(i < remaining, instant: true);
+            EnsureHeartCount(remaining);
+            for (int i = 0; i < _heartControllers.Count; i++)
+                if (_heartControllers[i] != null) _heartControllers[i].SetFull(i < remaining, instant: true);
+        }
+
+        private void EnsureHeartCount(int requiredCount)
+        {
+            if (_heartControllers.Count == 0 || requiredCount <= _heartControllers.Count)
+                return;
+
+            HeartUIController template = _heartControllers[0];
+            if (template == null) return;
+
+            var templateRt = template.GetComponent<RectTransform>();
+            float baseX = templateRt != null ? templateRt.anchoredPosition.x : -186f;
+            float baseY = templateRt != null ? templateRt.anchoredPosition.y : 0f;
+            float step = 76f;
+
+            while (_heartControllers.Count < requiredCount)
+            {
+                int extraIndex = _heartControllers.Count - 2; // 1 for 4th heart, 2 for 5th, etc.
+                var clone = Instantiate(template, template.transform.parent);
+                clone.name = $"Heart_{_heartControllers.Count + 1}";
+                var rt = clone.GetComponent<RectTransform>();
+                if (rt != null)
+                    rt.anchoredPosition = new Vector2(baseX - step * extraIndex, baseY);
+                _heartControllers.Add(clone);
+            }
         }
 
         private static IEnumerator PulseRect(Transform t, float peak, float dur)

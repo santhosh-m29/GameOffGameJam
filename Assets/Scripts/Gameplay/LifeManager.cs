@@ -20,7 +20,8 @@ namespace ArenaGameplay
         public int MaxLives       { get; private set; }
         public bool IsGameOver    { get; private set; }
 
-        public event Action<int> LifeLost;   // remaining lives
+        public event Action<int> LifeLost;     // remaining lives
+        public event Action<int> LivesChanged; // remaining lives (loss or extra life)
         public event Action      GameOver;
 
         public static LifeManager Instance { get; private set; }
@@ -39,6 +40,7 @@ namespace ArenaGameplay
             if (IsGameOver) return;
             LivesRemaining = Mathf.Max(0, LivesRemaining - 1);
             LifeLost?.Invoke(LivesRemaining);
+            LivesChanged?.Invoke(LivesRemaining);
             onLifeLost?.Invoke(LivesRemaining);
 
             if (LivesRemaining <= 0) TriggerGameOver();
@@ -48,6 +50,17 @@ namespace ArenaGameplay
         {
             LivesRemaining = Mathf.Min(MaxLives, LivesRemaining + amount);
             LifeLost?.Invoke(LivesRemaining); // reuse event to refresh UI
+            LivesChanged?.Invoke(LivesRemaining);
+        }
+
+        /// <summary>Adds an additional life (can exceed initial startingLives).</summary>
+        public void AddExtraLife(int amount = 1)
+        {
+            if (IsGameOver || amount <= 0) return;
+            LivesRemaining += amount;
+            if (LivesRemaining > MaxLives)
+                MaxLives = LivesRemaining;
+            LivesChanged?.Invoke(LivesRemaining);
         }
 
         private void TriggerGameOver()

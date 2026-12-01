@@ -68,7 +68,7 @@ Shader "Vefects/SH_Vefects_VFX_URP_Trail_Distortion"
 		
 
 		HLSLINCLUDE
-		#pragma target 3.5
+		#pragma target 3.0
 		#pragma prefer_hlslcc gles
 		// ensure rendering platforms toggle list is visible
 

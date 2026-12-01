@@ -7462,6 +7462,7 @@ GameObject:
   - component: {fileID: 456606419}
   - component: {fileID: 456606418}
   - component: {fileID: 456606417}
+  - component: {fileID: 456606422}
   m_Layer: 0
   m_Name: GameplayHUDCanvas
   m_TagString: Untagged
@@ -7588,6 +7589,26 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &456606422
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 456606416}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c201c0de000440008000000000000004, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArenaGameplay.PowerUpHUDController
+  shieldIcon: {fileID: 21300000, guid: b101c0de000140008000000000000001, type: 3}
+  extraLifeIcon: {fileID: 21300000, guid: b101c0de000240008000000000000002, type: 3}
+  doubleScoreIcon: {fileID: 21300000, guid: b101c0de000340008000000000000003, type: 3}
+  stopRotationIcon: {fileID: 21300000, guid: b101c0de000440008000000000000004, type: 3}
+  slowBallIcon: {fileID: 21300000, guid: b101c0de000540008000000000000005, type: 3}
+  arcadeFont: {fileID: 11400000, guid: 137a54b9ce00472439364d7e9754d4b3, type: 2}
+  grayscaleIconShader: {fileID: 4800000, guid: c201c0de000540008000000000000005, type: 3}
+  scoreHudRoot: {fileID: 711230002}
 --- !u!1001 &529742283
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -28760,6 +28781,7 @@ GameObject:
   - component: {fileID: 1668875580}
   - component: {fileID: 1668875583}
   - component: {fileID: 1668875582}
+  - component: {fileID: 1668875584}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -28858,6 +28880,19 @@ MonoBehaviour:
   spawnPoint: {x: 0.4, y: 0.85, z: -0.8}
   Platform: {fileID: 220163909}
   targetObject: {fileID: 1097568702}
+--- !u!114 &1668875584
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1668875579}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c201c0de000140008000000000000001, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArenaGameplay.PowerUpManager
+  slowBallSpeedScale: 0.5
 --- !u!21 &1671377760
 Material:
   serializedVersion: 8

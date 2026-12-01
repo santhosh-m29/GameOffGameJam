@@ -144,11 +144,18 @@ namespace ArenaGameplay
                 CorrectHitCount++;
                 bool perfect = IsPerfectTiming();
                 ScoreManager.Instance?.RegisterCorrectHit(perfect);
+                PowerUpManager.Instance?.AddCoins(PowerUpManager.CoinsPerCorrectHit);
                 CorrectPillarHit?.Invoke(this, pillar);
                 onCorrectPillarCollision?.Invoke(pillar);
             }
             else
             {
+                if (PowerUpManager.Instance != null && PowerUpManager.Instance.TryConsumeShield())
+                {
+                    SpawnImpactVfx(pillarImpactParticlesPrefab, hitPos, hitNormal);
+                    return;
+                }
+
                 var wrongPrefab = wrongPillarImpactParticlesPrefab != null ? wrongPillarImpactParticlesPrefab : pillarImpactParticlesPrefab;
                 SpawnImpactVfx(wrongPrefab, hitPos, hitNormal);
                 IncorrectHitCount++;

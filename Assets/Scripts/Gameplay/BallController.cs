@@ -37,13 +37,15 @@ namespace ArenaGameplay
 
         private Rigidbody _rb;
         private float _targetSpeed;
+        private float _currentSpeedScale = 1f;
+        private float _targetSpeedScale = 1f;
         private Vector3 _lastValidDirection = Vector3.forward;
         private Vector3 _spawnPosition;
         private bool _hasLaunched;
         private bool _launchPending;
 
         public MovementPlane CurrentMovementPlane => movementPlane;
-        public float TargetSpeed => _targetSpeed;
+        public float TargetSpeed => _targetSpeed * _currentSpeedScale;
 
         public float CurrentSpeed =>
             _rb != null ? GetPlanarVector(_rb.linearVelocity).magnitude : 0f;
@@ -70,10 +72,17 @@ namespace ArenaGameplay
             ConfigureRigidbody();
 
             _targetSpeed = Mathf.Clamp(initialSpeed, minSpeed, maxSpeed);
+            if (GetComponent<BallShieldVisual>() == null)
+                gameObject.AddComponent<BallShieldVisual>();
         }
 
         private void Start()
         {
+            if (PowerUpManager.Instance != null)
+            {
+                _targetSpeedScale = PowerUpManager.Instance.CurrentBallSpeedScale;
+                _currentSpeedScale = _targetSpeedScale;
+            }
             StartCoroutine(DelayedLaunch());
         }
 
@@ -116,6 +125,11 @@ namespace ArenaGameplay
         public void SetTargetSpeed(float newSpeed)
         {
             _targetSpeed = Mathf.Clamp(newSpeed, minSpeed, maxSpeed);
+        }
+
+        public void SetTargetSpeedScale(float scale)
+        {
+            _targetSpeedScale = Mathf.Clamp(scale, 0.1f, 2f);
         }
 
         public void Launch()
@@ -164,7 +178,7 @@ namespace ArenaGameplay
             }
 
             _lastValidDirection = dir;
-            _rb.linearVelocity = dir * _targetSpeed;
+            _rb.linearVelocity = dir * (_targetSpeed * _currentSpeedScale);
         }
 
         public void ResetToSpawn()
@@ -172,6 +186,8 @@ namespace ArenaGameplay
             transform.position = _spawnPosition;
 
             _targetSpeed = Mathf.Clamp(initialSpeed, minSpeed, maxSpeed);
+            _currentSpeedScale = 1f;
+            _targetSpeedScale = 1f;
             _hasLaunched = false;
             _launchPending = false;
 
@@ -186,6 +202,8 @@ namespace ArenaGameplay
         {
             if (!_hasLaunched)
                 return;
+
+            _currentSpeedScale = Mathf.MoveTowards(_currentSpeedScale, _targetSpeedScale, Time.fixedDeltaTime * 3.5f);
 
             if (progressiveSpeed && _targetSpeed < maxSpeed)
             {
@@ -208,7 +226,7 @@ namespace ArenaGameplay
                 _lastValidDirection = planar;
             }
 
-            _rb.linearVelocity = planar * _targetSpeed;
+            _rb.linearVelocity = planar * (_targetSpeed * _currentSpeedScale);
         }
 
         private void OnCollisionEnter(Collision collision)
@@ -239,7 +257,7 @@ namespace ArenaGameplay
                         if (_rb != null)
                         {
                             _rb.linearVelocity =
-                                _lastValidDirection * _targetSpeed;
+                                _lastValidDirection * (_targetSpeed * _currentSpeedScale);
                         }
                     }
                 }
@@ -271,7 +289,7 @@ namespace ArenaGameplay
                         nudged = planarN;
 
                     _lastValidDirection = nudged;
-                    _rb.linearVelocity = nudged * _targetSpeed;
+                    _rb.linearVelocity = nudged * (_targetSpeed * _currentSpeedScale);
                 }
             }
         }
