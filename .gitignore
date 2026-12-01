@@ -60,3 +60,6 @@ crashlytics-build.properties
 # OS-generated files
 .DS_Store
 Thumbs.db
+
+.plastic/
+ignore.conf
