@@ -92,7 +92,7 @@ namespace ArenaGameplay
 
             var layout = costRow.AddComponent<HorizontalLayoutGroup>();
             layout.childAlignment = TextAnchor.MiddleCenter;
-            layout.spacing = 4f;
+            layout.spacing = 11f;
             layout.childControlWidth = false;
             layout.childControlHeight = false;
             layout.childForceExpandWidth = false;

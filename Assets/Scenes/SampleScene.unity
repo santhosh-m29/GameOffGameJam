@@ -27911,7 +27911,7 @@ MonoBehaviour:
   progressiveSpeed: 1
   speedIncreasePerSecond: 0.25
   initialDirection: {x: 0.85, y: 0.52}
-  randomizeDirection: 0
+  randomizeDirection: 1
   minValidVelocity: 0.15
   stuckNudgeStrength: 0.35
 --- !u!82 &1600531553
@@ -28893,6 +28893,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArenaGameplay.PowerUpManager
   slowBallSpeedScale: 0.5
+  activationAudio: {fileID: 818863472}
+  timerExpiredAudio: {fileID: 1808962423}
 --- !u!21 &1671377760
 Material:
   serializedVersion: 8

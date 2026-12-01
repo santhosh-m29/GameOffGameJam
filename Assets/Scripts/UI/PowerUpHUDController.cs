@@ -12,6 +12,7 @@ namespace ArenaGameplay
     /// </summary>
     public class PowerUpHUDController : MonoBehaviour
     {
+        public static PowerUpHUDController Instance { get; private set; }
         [Header("Power-Up Icons (Existing Sprites)")]
         [SerializeField] private Sprite shieldIcon;
         [SerializeField] private Sprite extraLifeIcon;
@@ -52,12 +53,20 @@ namespace ArenaGameplay
         private float _briefMessageTimer;
         private float _notifPopScale = 1f;
         private RectTransform _notifRt;
+        private bool _showingLevelUp;
 
         private static readonly Color GoldColor = new Color(1f, 0.82f, 0.18f, 1f);
         private static readonly Color OrangeBarColor = new Color(1f, 0.56f, 0.12f, 1f);
 
         private void Awake()
         {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+
             if (arcadeFont == null)
             {
                 var anyTmp = FindAnyObjectByType<TextMeshProUGUI>();
@@ -85,6 +94,7 @@ namespace ArenaGameplay
             mgr.OnCoinsChanged += HandleCoinsChanged;
             mgr.OnPowerUpActivated += HandlePowerUpActivated;
             mgr.OnPowerUpExpired += HandlePowerUpExpired;
+            mgr.OnPowerUpTimerExpired += HandlePowerUpTimerExpired;
             mgr.OnShieldAbsorbed += HandleShieldAbsorbed;
 
             _targetCoins = mgr.Coins;
@@ -101,11 +111,13 @@ namespace ArenaGameplay
                 PowerUpManager.Instance.OnCoinsChanged -= HandleCoinsChanged;
                 PowerUpManager.Instance.OnPowerUpActivated -= HandlePowerUpActivated;
                 PowerUpManager.Instance.OnPowerUpExpired -= HandlePowerUpExpired;
+                PowerUpManager.Instance.OnPowerUpTimerExpired -= HandlePowerUpTimerExpired;
                 PowerUpManager.Instance.OnShieldAbsorbed -= HandleShieldAbsorbed;
             }
 
             if (_coinTexture != null) Destroy(_coinTexture);
             if (_whiteTexture != null) Destroy(_whiteTexture);
+            if (Instance == this) Instance = null;
         }
 
         private void Update()
@@ -161,7 +173,7 @@ namespace ArenaGameplay
                 float idleBreath = 1f + Mathf.Sin(Time.unscaledTime * 4.5f) * 0.03f;
                 float s = _notifPopScale * idleBreath;
                 _notifRoot.transform.localScale = new Vector3(s, s, 1f);
-                if (_notifRt != null)
+                if (_notifRt != null && !_showingLevelUp)
                     _notifRt.anchoredPosition = new Vector2(0f, 28f + Mathf.Sin(Time.unscaledTime * 3.2f) * 3f);
 
                 if (!showingBrief && _trackedTimedType.HasValue && mgr != null)
@@ -211,6 +223,7 @@ namespace ArenaGameplay
         private void HandlePowerUpActivated(PowerUpType type, string message)
         {
             RefreshAllSlots(instant: false);
+            UseBottomNotificationLayout();
 
             var mgr = PowerUpManager.Instance;
             if (mgr == null) return;
@@ -251,9 +264,111 @@ namespace ArenaGameplay
                 _trackedTimedType = PowerUpManager.Instance != null ? FindAnyActiveTimedType(PowerUpManager.Instance) : null;
         }
 
+        private void HandlePowerUpTimerExpired(PowerUpType type)
+        {
+            ShowBottomMessage($"{PowerUpManager.Instance.GetDefinition(type).displayName} OVER!");
+        }
+
+        public void ShowBottomMessage(string message)
+        {
+            UseBottomNotificationLayout();
+            _trackedTimedType = null;
+            _briefMessageTimer = 1.5f;
+            _notifPopScale = 1.16f;
+            if (_notifTitle != null) _notifTitle.text = message;
+            if (_notifBarRoot != null) _notifBarRoot.SetActive(false);
+            if (_notifSeconds != null) _notifSeconds.gameObject.SetActive(false);
+            if (_notifRoot != null && !_notifRoot.activeSelf)
+            {
+                _notifGroup.alpha = 0f;
+                _notifRoot.SetActive(true);
+            }
+        }
+
+        public void ShowGameplayMessage(string message)
+        {
+            ShowBottomMessage(message);
+            if (_notifIcon != null) _notifIcon.gameObject.SetActive(false);
+            if (_notifTitle != null)
+            {
+                var titleRt = _notifTitle.rectTransform;
+                titleRt.anchorMin = new Vector2(0f, 0f);
+                titleRt.anchorMax = new Vector2(1f, 1f);
+                titleRt.pivot = new Vector2(0.5f, 0.5f);
+                titleRt.anchoredPosition = Vector2.zero;
+                titleRt.sizeDelta = new Vector2(-24f, 0f);
+                _notifTitle.alignment = TextAlignmentOptions.Center;
+            }
+        }
+
+        public void ShowLevelUpMessage()
+        {
+            _showingLevelUp = true;
+            _trackedTimedType = null;
+            _briefMessageTimer = 1.8f;
+            _notifPopScale = 1.2f;
+
+            if (_notifRt != null)
+            {
+                _notifRt.anchorMin = new Vector2(0.5f, 0.5f);
+                _notifRt.anchorMax = new Vector2(0.5f, 0.5f);
+                _notifRt.pivot = new Vector2(0.5f, 0.5f);
+                _notifRt.anchoredPosition = Vector2.zero;
+                _notifRt.sizeDelta = new Vector2(600f, 80f);
+            }
+            if (_notifIcon != null) _notifIcon.gameObject.SetActive(false);
+            if (_notifTitle != null)
+            {
+                var titleRt = _notifTitle.rectTransform;
+                titleRt.anchorMin = Vector2.zero;
+                titleRt.anchorMax = Vector2.one;
+                titleRt.pivot = new Vector2(0.5f, 0.5f);
+                titleRt.anchoredPosition = Vector2.zero;
+                titleRt.sizeDelta = Vector2.zero;
+                _notifTitle.text = "LEVEL UP! NEW BALL ADDED!";
+                _notifTitle.fontSize = 34f;
+                _notifTitle.fontStyle = FontStyles.Bold;
+                _notifTitle.color = Color.white;
+                _notifTitle.alignment = TextAlignmentOptions.Center;
+            }
+            if (_notifBarRoot != null) _notifBarRoot.SetActive(false);
+            if (_notifSeconds != null) _notifSeconds.gameObject.SetActive(false);
+            if (_notifRoot != null && !_notifRoot.activeSelf)
+            {
+                _notifGroup.alpha = 0f;
+                _notifRoot.SetActive(true);
+            }
+        }
+
+        private void UseBottomNotificationLayout()
+        {
+            _showingLevelUp = false;
+            if (_notifRt != null)
+            {
+                _notifRt.anchorMin = new Vector2(0.5f, 0f);
+                _notifRt.anchorMax = new Vector2(0.5f, 0f);
+                _notifRt.pivot = new Vector2(0.5f, 0f);
+                _notifRt.anchoredPosition = new Vector2(0f, 28f);
+                _notifRt.sizeDelta = new Vector2(420f, 64f);
+            }
+            if (_notifIcon != null) _notifIcon.gameObject.SetActive(true);
+            if (_notifTitle != null)
+            {
+                var titleRt = _notifTitle.rectTransform;
+                titleRt.anchorMin = new Vector2(0f, 1f);
+                titleRt.anchorMax = new Vector2(1f, 1f);
+                titleRt.pivot = new Vector2(0f, 1f);
+                titleRt.anchoredPosition = new Vector2(88f, -10f);
+                titleRt.sizeDelta = new Vector2(-102f, 28f);
+                _notifTitle.fontSize = 22f;
+                _notifTitle.alignment = TextAlignmentOptions.Left;
+            }
+        }
+
         private void HandleShieldAbsorbed()
         {
             RefreshAllSlots(instant: false);
+            UseBottomNotificationLayout();
             if (_notifIcon != null) _notifIcon.sprite = shieldIcon;
             if (_notifTitle != null) _notifTitle.text = "SHIELD ABSORBED HIT";
             if (_notifBarRoot != null) _notifBarRoot.SetActive(false);
@@ -309,7 +424,7 @@ namespace ArenaGameplay
 
             var layout = coinGo.AddComponent<HorizontalLayoutGroup>();
             layout.childAlignment = TextAnchor.MiddleLeft;
-            layout.spacing = 10f;
+            layout.spacing = 16f;
             layout.childControlWidth = false;
             layout.childControlHeight = false;
             layout.childForceExpandWidth = false;
@@ -327,6 +442,7 @@ namespace ArenaGameplay
             var textGo = new GameObject("CoinLabel");
             textGo.transform.SetParent(coinGo.transform, false);
             var textRt = textGo.AddComponent<RectTransform>();
+            textRt.pivot = new Vector2(0f, 0.5f);
             textRt.sizeDelta = new Vector2(220f, 40f);
             _coinLabel = textGo.AddComponent<TextMeshProUGUI>();
             if (arcadeFont != null) _coinLabel.font = arcadeFont;

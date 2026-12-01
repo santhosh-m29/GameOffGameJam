@@ -34,10 +34,14 @@ namespace ArenaGameplay
     /// </summary>
     public class PowerUpManager : MonoBehaviour
     {
-        public const int CoinsPerCorrectHit = 100;
+        public const int CoinsPerSecond = 10;
 
         [Header("Slow Ball Settings")]
         [SerializeField, Range(0.15f, 0.9f)] private float slowBallSpeedScale = 0.5f;
+
+        [Header("Power-Up Audio")]
+        [SerializeField] private AudioSource activationAudio;
+        [SerializeField] private AudioSource timerExpiredAudio;
 
         private static readonly PowerUpDefinition[] Definitions =
         {
@@ -86,6 +90,7 @@ namespace ArenaGameplay
         private readonly Dictionary<PowerUpType, float> _activeTimers = new();
         private readonly List<PowerUpType> _activeKeysBuffer = new(5);
         private readonly List<PowerUpType> _expiredBuffer = new(5);
+        private float _survivalCoinRemainder;
 
         public static PowerUpManager Instance { get; private set; }
 
@@ -101,6 +106,7 @@ namespace ArenaGameplay
         public event Action<int, int> OnCoinsChanged;             // (newBalance, delta)
         public event Action<PowerUpType, string> OnPowerUpActivated;
         public event Action<PowerUpType> OnPowerUpExpired;
+        public event Action<PowerUpType> OnPowerUpTimerExpired;
         public event Action OnShieldAbsorbed;
 
         private void Awake()
@@ -115,6 +121,8 @@ namespace ArenaGameplay
 
         private void Update()
         {
+            AwardSurvivalCoins();
+
             if (_activeTimers.Count == 0)
                 return;
 
@@ -142,7 +150,23 @@ namespace ArenaGameplay
             {
                 _activeTimers.Remove(expired);
                 HandlePowerUpExpired(expired);
+                timerExpiredAudio?.Play();
+                OnPowerUpTimerExpired?.Invoke(expired);
             }
+        }
+
+        private void AwardSurvivalCoins()
+        {
+            if (LifeManager.Instance != null && LifeManager.Instance.IsGameOver)
+                return;
+
+            _survivalCoinRemainder += Time.deltaTime * CoinsPerSecond;
+            int earnedCoins = Mathf.FloorToInt(_survivalCoinRemainder);
+            if (earnedCoins <= 0)
+                return;
+
+            _survivalCoinRemainder -= earnedCoins;
+            AddCoins(earnedCoins);
         }
 
         public PowerUpDefinition GetDefinition(PowerUpType type)
@@ -212,6 +236,7 @@ namespace ArenaGameplay
                 LifeManager.Instance.AddExtraLife(1);
                 OnCoinsChanged?.Invoke(Coins, -def.cost);
                 OnPowerUpActivated?.Invoke(type, def.activationMessage);
+                activationAudio?.Play();
                 return true;
             }
 
@@ -220,6 +245,7 @@ namespace ArenaGameplay
             ApplyTimedActivation(type);
             OnCoinsChanged?.Invoke(Coins, -def.cost);
             OnPowerUpActivated?.Invoke(type, def.activationMessage);
+            activationAudio?.Play();
             return true;
         }
 
@@ -249,6 +275,7 @@ namespace ArenaGameplay
                 HandlePowerUpExpired(expired);
 
             Coins = 0;
+            _survivalCoinRemainder = 0f;
             OnCoinsChanged?.Invoke(0, 0);
         }
 

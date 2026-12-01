@@ -122,12 +122,16 @@ namespace ArenaGameplay
                 ball2 = true;
                 prevRotScore+=10000;
                 Instantiate(ball, spawnPoint, Quaternion.identity);
+                PowerUpHUDController.Instance?.ShowLevelUpMessage();
+                CameraShakeController.Instance?.AddShake(0.28f, 0.15f);
             }
 
             if (Score >= prevScore + 1000)
             {
                 prevScore = Score;
                 turnDir *= -1;
+                PowerUpHUDController.Instance?.ShowGameplayMessage("PLATFORM ROTATION CHANGED!");
+                CameraShakeController.Instance?.AddShake(0.22f, 0.12f);
             }
 
             bool rotationStopped = PowerUpManager.Instance != null && PowerUpManager.Instance.IsRotationStopped;
