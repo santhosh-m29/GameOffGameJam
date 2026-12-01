@@ -7,7 +7,7 @@
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 .utmp/
-.plastic/
+/plastic/
 # MemoryCaptures & Recordings
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
