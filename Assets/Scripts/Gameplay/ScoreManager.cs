@@ -12,6 +12,10 @@ namespace ArenaGameplay
         [Header("Base Points")]
         [SerializeField] private int basePoints = 100;
         [SerializeField] private int perfectBonus = 50;
+        [SerializeField] private float rotationSpeed = 10f;
+        private int prevScore = 0;
+        private int prevRotScore = 0;
+        private int turnDir = 1;
 
         [Header("Perfect Timing")]
         [SerializeField] public float perfectWindowSeconds = 0.5f;
@@ -26,6 +30,10 @@ namespace ArenaGameplay
         public int   Multiplier   { get; private set; } = 1;
         public int   BestCombo    { get; private set; }
         public int   BestScore    { get; private set; }
+        public GameObject ball;
+        [SerializeField] private Vector3 spawnPoint;
+        private bool ball2 = false;
+        [SerializeField] private GameObject Platform;
 
         private const string BestScoreKey = "ArenaBestScore";
 
@@ -98,5 +106,27 @@ namespace ArenaGameplay
                 if (combo == t) return true;
             return false;
         }
+    
+        void Update()
+        {
+            if (Score >= prevRotScore + 10000 && !ball2)
+            {
+                ball2 = true;
+                prevRotScore+=10000;
+                Instantiate(ball, spawnPoint, Quaternion.identity);
+            }
+
+            if (Score >= prevScore + 1000)
+            {
+                prevScore = Score;
+                turnDir *= -1;
+            }
+
+            if (prevScore >= 1000)
+            {
+                Platform.transform.Rotate(0f, -1 * turnDir * (rotationSpeed + (prevScore / 1000)) * Time.deltaTime, 0f);
+            }
+        }
+
     }
 }
