@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 namespace ArenaGameplay
@@ -44,7 +45,12 @@ namespace ArenaGameplay
         public event Action<int, int>       OnComboMilestone; // (comboCount, multiplier)
 
         public static ScoreManager Instance { get; private set; }
+        public GameObject targetObject; 
 
+        void Start()
+        {
+            StartCoroutine(ActivateAfterDelay(3f));
+        }
         private void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
@@ -125,6 +131,16 @@ namespace ArenaGameplay
             if (prevScore >= 1000)
             {
                 Platform.transform.Rotate(0f, -1 * turnDir * (rotationSpeed + (prevScore / 1000)) * Time.deltaTime, 0f);
+            }
+        }
+
+        IEnumerator ActivateAfterDelay(float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            
+            if (targetObject != null)
+            {
+                targetObject.SetActive(false);
             }
         }
 
