@@ -1,4 +1,0 @@
-repository "GameOffGameJam/GameOffGameJam@13469527357164@cloud"
-  path "/"
-    br "/main"
-    co "/main"
