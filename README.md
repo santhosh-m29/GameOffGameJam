@@ -67,7 +67,7 @@ Want to try the game or explore the project?
 ## Game Jam
 
 **Event:** Game Off 2026  
-**Hosted by:** GitHub  
+**Hosted by:** GitHub, Lee Railly  
 **Theme:** SHIFT
 
 BALLER was created as an entry for Game Off 2026, exploring the theme SHIFT through a simple yet progressively challenging arcade survival experience.
