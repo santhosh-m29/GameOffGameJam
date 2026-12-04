@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 namespace ArenaGameplay
 {
     /// <summary>
-    /// Manages sequential player pillar switching via Left/Right Shift and updates
+    /// Manages sequential player pillar switching via Left/Right Shift or Space and updates
     /// active-pillar cyan visual feedback without modifying pillar transforms or meshes.
     /// </summary>
     public class PlayerPillarController : MonoBehaviour
@@ -67,7 +67,9 @@ namespace ArenaGameplay
 #if ENABLE_INPUT_SYSTEM
             var kb = Keyboard.current;
             if (kb == null) return false;
-            return kb.leftShiftKey.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame;
+            return kb.leftShiftKey.wasPressedThisFrame
+                || kb.rightShiftKey.wasPressedThisFrame
+                || kb.spaceKey.wasPressedThisFrame;
 #else
             return false;
 #endif
